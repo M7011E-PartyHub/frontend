@@ -9,7 +9,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/api/users": "http://127.0.0.1:3001",
-      "/api/content": "http://127.0.0.1:3002",
+      "/api/content": "http://127.0.0.1:3004",
     },
   },
   test: {
