@@ -1,53 +1,54 @@
-import { useEffect } from "react";
-import { BrowserRouter, Route, Routes, useNavigate } from "react-router-dom";
-import { AuthProvider } from "./auth/AuthContext";
-import { userManager } from "./auth/oidcConfig";
+import { Link, Route, Routes } from "react-router-dom";
+import { Callback, RequireAuth } from "./auth/Guards";
+import { useAuth } from "./auth/AuthProvider";
 import { Layout } from "./components/Layout";
-import { ProtectedRoute } from "./components/ProtectedRoute";
+import { Button } from "./components/ui";
+import { FriendsPage } from "./features/friends/FriendsPage";
+import { ModerationPage } from "./features/moderation/ModerationPage";
+import { PackEditorPage } from "./features/packs/PackEditorPage";
+import { PackPage } from "./features/packs/PackPage";
+import { PacksPage } from "./features/packs/PacksPage";
+import { ProfilePage } from "./features/profile/ProfilePage";
 
-/**
- * Handles the OIDC redirect from Keycloak (`/callback`), exchanges the auth code
- * for tokens via PKCE, and redirects the user back to the home page.
- */
-function CallbackPage() {
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    userManager
-      .signinRedirectCallback()
-      .then(() => navigate("/", { replace: true }))
-      .catch((err) => {
-        console.error("OIDC callback failed:", err);
-        navigate("/", { replace: true });
-      });
-  }, [navigate]);
-
-  return <p>Completing sign-in...</p>;
+function Home() {
+  const auth = useAuth();
+  return (
+    <div className="hero stack">
+      <h1>Party games with friends, in seconds.</h1>
+      <p className="lead">Share a 5-letter code and play on your phones. Write your own question packs and share them with friends.</p>
+      {auth.authenticated ? (
+        <Link to="/packs" className="btn btn-primary">
+          Browse packs
+        </Link>
+      ) : (
+        <Button onClick={() => void auth.login()}>Sign in to start</Button>
+      )}
+    </div>
+  );
 }
 
-/**
- * Root router wiring the shared Layout, OIDC callback, and feature routes.
- */
-export default function App() {
+const NotFound = () => (
+  <div className="stack">
+    <h1>Page not found</h1>
+    <Link to="/">Go home</Link>
+  </div>
+);
+
+export function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route element={<Layout />}>
-            <Route path="/" element={<h1>Welcome to PartyHub</h1>} />
-            <Route path="/callback" element={<CallbackPage />} />
-            <Route path="/leaderboard" element={<h2>Leaderboard (coming in Task 11)</h2>} />
-            <Route
-              path="/history"
-              element={
-                <ProtectedRoute>
-                  <h2>Personal History (authenticated)</h2>
-                </ProtectedRoute>
-              }
-            />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+    <Routes>
+      <Route path="/callback" element={<Callback />} />
+      <Route element={<Layout />}>
+        <Route index element={<Home />} />
+        <Route path="/packs" element={<RequireAuth><PacksPage /></RequireAuth>} />
+        <Route path="/packs/new" element={<RequireAuth><PackEditorPage /></RequireAuth>} />
+        <Route path="/packs/:id" element={<RequireAuth><PackPage /></RequireAuth>} />
+        <Route path="/packs/:id/edit" element={<RequireAuth><PackEditorPage /></RequireAuth>} />
+        <Route path="/friends" element={<RequireAuth><FriendsPage /></RequireAuth>} />
+        <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
+        <Route path="/moderation" element={<RequireAuth staff><ModerationPage /></RequireAuth>} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
   );
 }

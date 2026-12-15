@@ -1,34 +1,40 @@
-import { Link, Outlet } from "react-router-dom";
-import { useAuth } from "../auth/AuthContext";
+import { NavLink, Outlet } from "react-router-dom";
+import { useAuth } from "../auth/AuthProvider";
+import { isMember, isStaff } from "../auth/roles";
+import { Button } from "./ui";
 
-/**
- * Shared application shell rendered around all routes.
- * Displays top navigation links, current username, and Login/Logout controls.
- */
 export function Layout() {
-  const { user, login, logout } = useAuth();
-
+  const auth = useAuth();
   return (
-    <div>
-      <header style={{ display: "flex", gap: "1rem", padding: "1rem", borderBottom: "1px solid #ccc" }}>
-        <Link to="/">PartyHub</Link>
-        <Link to="/leaderboard">Leaderboard</Link>
-        <Link to="/history">My History</Link>
-        <div style={{ marginLeft: "auto" }}>
-          {user ? (
+    <div className="shell">
+      <header className="topbar">
+        <NavLink to="/" className="brand">
+          🎉 PartyHub
+        </NavLink>
+        <nav aria-label="Main">
+          {auth.authenticated && (
             <>
-              <span style={{ marginRight: "0.75rem" }}>
-                {user.profile.preferred_username ?? user.profile.sub}
-              </span>
-              <button onClick={() => void logout()}>Logout</button>
+              <NavLink to="/packs">Packs</NavLink>
+              {isMember(auth.roles) && <NavLink to="/friends">Friends</NavLink>}
+              <NavLink to="/profile">Profile</NavLink>
+              {isStaff(auth.roles) && <NavLink to="/moderation">Moderation</NavLink>}
+            </>
+          )}
+        </nav>
+        <div className="topbar-end">
+          {auth.authenticated ? (
+            <>
+              <span className="muted small">{auth.name}</span>
+              <Button variant="ghost" onClick={() => void auth.logout()}>
+                Sign out
+              </Button>
             </>
           ) : (
-            <button onClick={() => void login()}>Login</button>
+            <Button onClick={() => void auth.login()}>Sign in</Button>
           )}
         </div>
       </header>
-      {/* Active child route renders here */}
-      <main style={{ padding: "1rem" }}>
+      <main className="content">
         <Outlet />
       </main>
     </div>
