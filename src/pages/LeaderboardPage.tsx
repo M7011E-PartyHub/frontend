@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { errorMessage } from "../api/client";
 import { fetchLeaderboard, type LeaderboardEntry } from "../api/stats";
+import { Banner, Button, Spinner } from "../components/ui";
 
 const PAGE_LIMIT = 20;
 
@@ -17,9 +19,9 @@ export function LeaderboardPage() {
       const data = await fetchLeaderboard(targetPage, PAGE_LIMIT);
       setEntries(data.items);
       setPage(data.page);
-      setTotalPages(data.totalPages);
+      setTotalPages(Math.max(1, data.totalPages));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load leaderboard.");
+      setError(errorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -30,27 +32,29 @@ export function LeaderboardPage() {
   }, [page]);
 
   return (
-    <section>
+    <section className="stack">
       <h1>Leaderboard</h1>
 
-      {loading && <p>Loading leaderboard...</p>}
+      {loading && <Spinner label="Loading leaderboard…" />}
 
       {!loading && error && (
-        <div role="alert">
-          <p>{error}</p>
-          <button type="button" onClick={() => void loadPage(page)}>
-            Retry
-          </button>
-        </div>
+        <Banner kind="error">
+          <div className="actions">
+            <span>{error}</span>
+            <Button type="button" variant="secondary" onClick={() => void loadPage(page)}>
+              Retry
+            </Button>
+          </div>
+        </Banner>
       )}
 
       {!loading && !error && entries.length === 0 && (
-        <p>No games played yet. Finish a match to appear on the leaderboard!</p>
+        <p className="muted">No games played yet. Finish a match to appear on the leaderboard!</p>
       )}
 
       {!loading && !error && entries.length > 0 && (
-        <>
-          <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+        <div className="card stack">
+          <table>
             <thead>
               <tr>
                 <th>Rank</th>
@@ -60,35 +64,37 @@ export function LeaderboardPage() {
             </thead>
             <tbody>
               {entries.map((entry, idx) => (
-                <tr key={entry.userId ?? `${entry.rank}-${idx}`}>
-                  <td>#{entry.rank ?? (page - 1) * PAGE_LIMIT + idx + 1}</td>
-                  <td>{entry.username ?? entry.player ?? entry.userId ?? "Anonymous"}</td>
-                  <td>{entry.score}</td>
+                <tr key={`${entry.rank}-${entry.displayName ?? idx}`}>
+                  <td>#{entry.rank}</td>
+                  <td>{entry.displayName ?? "Anonymous"}</td>
+                  <td>{entry.totalScore}</td>
                 </tr>
               ))}
             </tbody>
           </table>
 
-          <div style={{ display: "flex", gap: "1rem", alignItems: "center", marginTop: "1rem" }}>
-            <button
+          <div className="actions">
+            <Button
               type="button"
+              variant="secondary"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
             >
               Previous
-            </button>
-            <span>
+            </Button>
+            <span className="muted small">
               Page {page} of {totalPages}
             </span>
-            <button
+            <Button
               type="button"
+              variant="secondary"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             >
               Next
-            </button>
+            </Button>
           </div>
-        </>
+        </div>
       )}
     </section>
   );

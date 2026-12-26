@@ -11,7 +11,6 @@ import { PacksPage } from "./features/packs/PacksPage";
 import { ProfilePage } from "./features/profile/ProfilePage";
 import { LeaderboardPage } from "./pages/LeaderboardPage";
 import { HistoryPage } from "./pages/HistoryPage";
-import { ProtectedRoute } from "./components/ProtectedRoute";
 
 function Home() {
   const auth = useAuth();
@@ -43,6 +42,15 @@ export function App() {
       <Route path="/callback" element={<Callback />} />
       <Route element={<Layout />}>
         <Route index element={<Home />} />
+        <Route path="/leaderboard" element={<LeaderboardPage />} />
+        <Route
+          path="/history"
+          element={
+            <RequireAuth>
+              <HistoryPage />
+            </RequireAuth>
+          }
+        />
         <Route path="/packs" element={<RequireAuth><PacksPage /></RequireAuth>} />
         <Route path="/packs/new" element={<RequireAuth><PackEditorPage /></RequireAuth>} />
         <Route path="/packs/:id" element={<RequireAuth><PackPage /></RequireAuth>} />
@@ -51,15 +59,7 @@ export function App() {
         <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
         <Route path="/moderation" element={<RequireAuth staff><ModerationPage /></RequireAuth>} />
         <Route path="*" element={<NotFound />} />
-        <Route path="/leaderboard" element={<LeaderboardPage />} />
-        <Route
-          path="/history"
-          element={
-            <ProtectedRoute>
-              <HistoryPage />
-            </ProtectedRoute>
-          }
-        />
+        
       </Route>
       
     </Routes>
