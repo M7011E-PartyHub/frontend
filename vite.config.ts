@@ -10,6 +10,7 @@ export default defineConfig({
     proxy: {
       "/api/users": "http://127.0.0.1:3001",
       "/api/content": "http://127.0.0.1:3004",
+      "/api/stats": "http://127.0.0.1:3005",
     },
   },
   test: {

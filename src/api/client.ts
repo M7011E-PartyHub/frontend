@@ -36,13 +36,15 @@ export class ApiClient {
     }
     if (res.ok) return res;
     if (res.status === 401) this.onUnauthorized();
-    let payload: { error?: { code?: string; message?: string; details?: ApiError["details"] } } = {};
+    let payload: { error?: string | { code?: string; message?: string; details?: ApiError["details"] } } = {};
     try {
       payload = await res.json();
     } catch {
       /* not JSON */
     }
-    throw new ApiError(res.status, payload.error?.code ?? "error", payload.error?.message ?? `Request failed (${res.status})`, payload.error?.details);
+    const errObj = typeof payload.error === "object" && payload.error !== null ? payload.error : undefined;
+    const errMsg = typeof payload.error === "string" ? payload.error : errObj?.message;
+    throw new ApiError(res.status, errObj?.code ?? "error", errMsg ?? `Request failed (${res.status})`, errObj?.details);
   }
 
   async request<T>(method: string, path: string, body?: unknown): Promise<T> {

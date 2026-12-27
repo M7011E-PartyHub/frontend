@@ -12,8 +12,10 @@ export function Layout() {
           🎉 PartyHub
         </NavLink>
         <nav aria-label="Main">
+          <NavLink to="/leaderboard">Leaderboard</NavLink>
           {auth.authenticated && (
             <>
+              <NavLink to="/history">History</NavLink>
               <NavLink to="/packs">Packs</NavLink>
               {isMember(auth.roles) && <NavLink to="/friends">Friends</NavLink>}
               <NavLink to="/profile">Profile</NavLink>

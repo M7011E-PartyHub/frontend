@@ -67,4 +67,11 @@ describe("ApiClient", () => {
     expect(anchor.download).toBe("mine.json");
     expect(click).toHaveBeenCalled();
   });
+  
+  it("turns string error payloads (stats-service) into ApiError", async () => {
+    const client = new ApiClient(vi.fn().mockResolvedValue(reply(500, { error: "Failed to fetch leaderboard" })));
+    const err = await client.get("/api/stats/leaderboard").catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err).toMatchObject({ status: 500, code: "error", message: "Failed to fetch leaderboard" });
+  });
 });
