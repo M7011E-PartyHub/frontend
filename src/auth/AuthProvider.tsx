@@ -9,6 +9,7 @@ interface AuthState {
   authenticated: boolean;
   userId?: string;
   name?: string;
+  token?: string;
   roles: string[];
   login: (returnTo?: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -75,6 +76,7 @@ export function AuthProvider({ children, manager }: { children: ReactNode; manag
       authenticated: !!user && !user.expired,
       userId: user?.profile.sub,
       name: (user?.profile.given_name as string | undefined) ?? (user?.profile.preferred_username as string | undefined),
+      token,
       roles: rolesFromToken(token),
       login,
       logout,
