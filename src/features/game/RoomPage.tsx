@@ -6,7 +6,14 @@ import { useAuth } from "../../auth/AuthProvider";
 import { Badge, Banner, Button, Spinner } from "../../components/ui";
 import { getRoom, leaveRoom } from "./api";
 import { createGameSocket } from "./socket";
-import type { RoomState } from "./types";
+import { TriviaView } from "./TriviaView";
+import type {
+  GameFinishedPayload,
+  RoomState,
+  TriviaAnswerProgress,
+  TriviaQuestionPayload,
+  TriviaRoundResultPayload,
+} from "./types";
 
 export function RoomPage() {
   const { code: rawCode = "" } = useParams();
@@ -20,7 +27,15 @@ export function RoomPage() {
   const [starting, setStarting] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
-  useEffect(() => {
+  // Trivia state
+  const [question, setQuestion] = useState<TriviaQuestionPayload | null>(null);
+  const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
+  const [answerProgress, setAnswerProgress] = useState<TriviaAnswerProgress | null>(null);
+  const [roundResult, setRoundResult] = useState<TriviaRoundResultPayload | null>(null);
+  const [finished, setFinished] = useState<GameFinishedPayload | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+ useEffect(() => {
     if (!code || !auth.token) return;
 
     let active = true;
@@ -54,10 +69,33 @@ export function RoomPage() {
       if (active) setRoom(updated);
     });
 
-    socket.on("trivia:question", () => {
-      if (active) {
-        setRoom((prev) => (prev ? { ...prev, status: "playing" } : prev));
-      }
+    socket.on("trivia:question", (payload: TriviaQuestionPayload) => {
+      if (!active) return;
+      setRoom((prev) => (prev ? { ...prev, status: "playing" } : prev));
+      setQuestion(payload);
+      setSelectedChoice(null);
+      setAnswerProgress(null);
+      setRoundResult(null);
+      setSubmitting(false);
+      setError(null);
+    });
+
+    socket.on("trivia:answer_received", (payload: TriviaAnswerProgress) => {
+      if (active) setAnswerProgress(payload);
+    });
+
+    socket.on("trivia:round_result", (payload: TriviaRoundResultPayload) => {
+      if (!active) return;
+      setRoundResult(payload);
+      setSubmitting(false);
+    });
+
+    socket.on("game:finished", (payload: GameFinishedPayload) => {
+      if (!active) return;
+      setRoom((prev) => (prev ? { ...prev, status: "finished" } : prev));
+      setFinished(payload);
+      setRoundResult(null);
+      setSubmitting(false);
     });
 
     return () => {
@@ -80,6 +118,24 @@ export function RoomPage() {
           setError(ack.error ?? "Failed to start game.");
         } else {
           setRoom((prev) => (prev ? { ...prev, status: "playing" } : prev));
+        }
+      },
+    );
+  }
+
+  function onAnswer(choiceIndex: number) {
+    if (!socketRef.current || selectedChoice !== null || submitting) return;
+    setError(null);
+    setSubmitting(true);
+    socketRef.current.emit(
+      "game:action",
+      { code, action: { type: "answer", payload: { choiceIndex } } },
+      (ack: { ok: boolean; error?: string }) => {
+        setSubmitting(false);
+        if (!ack.ok) {
+          setError(ack.error ?? "Could not submit answer.");
+        } else {
+          setSelectedChoice(choiceIndex);
         }
       },
     );
@@ -132,10 +188,16 @@ export function RoomPage() {
       {error && <Banner kind="error">{error}</Banner>}
 
       {room!.status !== "lobby" ? (
-        <section className="card stack">
-          <h2>Game started!</h2>
-          <p className="muted">Trivia v1 screen will be wired in here in Step 2.</p>
-        </section>
+        <TriviaView
+          currentUserId={auth.userId}
+          question={question}
+          selectedChoice={selectedChoice}
+          answerProgress={answerProgress}
+          roundResult={roundResult}
+          finished={finished}
+          submitting={submitting}
+          onAnswer={onAnswer}
+        />
       ) : (
         <section className="card stack">
           <div className="row between">
