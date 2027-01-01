@@ -15,6 +15,7 @@ export function Layout() {
           <NavLink to="/leaderboard">Leaderboard</NavLink>
           {auth.authenticated && (
             <>
+              <NavLink to="/play">Play</NavLink>
               <NavLink to="/history">History</NavLink>
               <NavLink to="/packs">Packs</NavLink>
               {isMember(auth.roles) && <NavLink to="/friends">Friends</NavLink>}

@@ -11,6 +11,12 @@ export default defineConfig({
       "/api/users": "http://127.0.0.1:3001",
       "/api/content": "http://127.0.0.1:3004",
       "/api/stats": "http://127.0.0.1:3005",
+      "/api/rooms": "http://127.0.0.1:3002",
+      "/api/games": "http://127.0.0.1:3003",
+      "/ws": {
+        target: "http://127.0.0.1:3003",
+        ws: true,
+      },
     },
   },
   test: {
